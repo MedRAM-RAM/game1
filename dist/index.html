@@ -4,34 +4,71 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101822">
-<meta name="description" content="سباق النرد: لعبة أركيد ديال جوج لاعبين على نفس الهاتف.">
+<meta name="description" content="سباق النرد: لعبة أركيد ديال جوج لاعبين على نفس الهاتف">
 <title>سباق النرد</title>
 <link rel="stylesheet" href="style.css">
-<script defer src="engine.js"></script><script defer src="game.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="game.js"></script>
 </head>
 <body>
 <main class="shell">
   <header class="top">
-    <div><p class="kicker"><span aria-hidden="true">◆</span> أركيد محلي</p><h1>سباق النرد</h1></div>
+    <div>
+      <p class="kicker"><span aria-hidden="true">◆</span> أركيد محلي</p>
+      <h1>سباق النرد</h1>
+    </div>
     <button class="soft" id="help" type="button" aria-haspopup="dialog">القواعد</button>
+    <!-- level selector -->
+    <label for="levelSelect" class="soft" style="margin-left:1rem;">Level:</label>
+    <select id="levelSelect" style="margin-left:0.5rem;">
+      <option value="1">1</option>
+      <option value="2">2</option>
+      <option value="3">3</option>
+    </select>
   </header>
   <section class="players" aria-label="اللاعبين">
-    <div class="player p0" id="player0"><span class="avatar" aria-hidden="true"></span><div><strong>اللاعب 1</strong><span class="progress" id="progress0">فالبداية</span></div><span class="turn">دورك</span></div>
-    <div class="player p1" id="player1"><span class="avatar" aria-hidden="true"></span><div><strong>اللاعب 2</strong><span class="progress" id="progress1">فالبداية</span></div><span class="turn">دورك</span></div>
+    <div class="player p0" id="player0">
+      <span class="avatar" aria-hidden="true"></span>
+      <div>
+        <strong>اللاعب 1</strong>
+        <span class="progress" id="progress0">فالبداية</span>
+      </div>
+      <span class="turn">دورك</span>
+    </div>
+    <div class="player p1" id="player1">
+      <span class="avatar" aria-hidden="true"></span>
+      <div>
+        <strong>اللاعب 2</strong>
+        <span class="progress" id="progress1">فالبداية</span>
+      </div>
+      <span class="turn">دورك</span>
+    </div>
   </section>
   <section class="machine" aria-label="لوحة السباق من الفوق على اليمين لتحت على اليسار">
     <div class="board" id="board" dir="ltr" aria-hidden="true"></div>
-    <div class="fx" id="fx" aria-hidden="true" hidden><div class="fx-card"><div class="fx-icon" id="fxIcon"></div><div><strong id="fxTitle"></strong><span id="fxDetail"></span></div></div></div>
+    <div class="fx" id="fx" aria-hidden="true" hidden>
+      <div class="fx-card">
+        <div class="fx-icon" id="fxIcon"></div>
+        <div>
+          <strong id="fxTitle"></strong>
+          <span id="fxDetail"></span>
+        </div>
+      </div>
+    </div>
   </section>
   <div class="legend" aria-label="مفاتيح الفخاخ">
-    <span><i class="symbol fire"></i> دور ضايع</span><span><i class="symbol skull"></i> <b dir="ltr">−4</b></span>
-    <span><b class="minus" dir="ltr">−2</b> ترجع</span><span><b class="plus" dir="ltr">+3</b> تتقدّم</span>
+    <span><i class="symbol fire"></i> دور ضايع</span>
+    <span><i class="symbol skull"></i> <b dir="ltr">−4</b></span>
+    <span><b class="minus" dir="ltr">−2</b> ترجع</span>
+    <span><b class="plus" dir="ltr">+3</b> تتقدم</span>
   </div>
   <section class="console" aria-label="التحكم فاللعبة">
     <p id="notice" aria-live="polite">دور اللاعب 1. رمي النرد باش تبدا!</p>
     <div class="controls">
       <div class="die" id="die" role="img" aria-label="النرد مازال ما ترماش">
-        <div class="die-shadow"></div><div class="die-flight"><div class="die-cube" aria-hidden="true"></div></div><span class="die-question" aria-hidden="true">؟</span>
+        <div class="die-shadow"></div>
+        <div class="die-flight"><div class="die-cube" aria-hidden="true"></div></div>
+        <span class="die-question" aria-hidden="true">؟</span>
       </div>
       <button class="roll" id="roll" type="button">رمي النرد</button>
       <button class="soft reset" id="reset" type="button" aria-haspopup="dialog">من جديد</button>
@@ -43,15 +80,23 @@
     <h2>كيفاش تلعب؟</h2>
     <p>نتوما جوج فنفس التليفون. كل واحد كيرمي النرد فدورو وقطعتو كتمشي مربع بمربع.</p>
     <p>كتبدأو من لفوق على اليمين، وكتتبعو الطريق حتى لراية لتحت على اليسار. أول واحد يوصل كيربح، حتى إلا خرج ليه رقم أكبر من المربعات اللي بقاو.</p>
-    <ul><li>العافية كتضيّع ليك الدور الجاي.</li><li>الجمجمة كترجّعك 4 مربعات.</li><li><bdi dir="ltr">−2</bdi> كترجّعك جوج و<bdi dir="ltr">+3</bdi> كتقدّمك ثلاثة.</li></ul>
+    <ul>
+      <li>العافية كتضيّع ليك الدور الجاي.</li>
+      <li>الجمجمة كترجّعك 4 مربعات.</li>
+      <li><bdi dir="ltr">−2</bdi> كترجّعك جوج و<bdi dir="ltr">+3</bdi> كتقدّمك ثلاثة.</li>
+    </ul>
     <p>الفخ كيتحسب غير فالمربع اللي وقفتي فيه من بعد رمية النرد.</p>
     <button class="roll" value="close">واضح</button>
   </form>
 </dialog>
 <dialog id="restart">
   <form method="dialog">
-    <h2>نبداو من جديد؟</h2><p>الجوج قطع غادي يرجعو للبداية.</p>
-    <div class="dialog-actions"><button class="roll" value="reset">نبداو</button><button class="soft" value="cancel" autofocus>نكمّلو</button></div>
+    <h2>نبداو من جديد؟</h2>
+    <p>الجوج قطع غادي يرجعو للبداية.</p>
+    <div class="dialog-actions">
+      <button class="roll" value="reset">نبداو</button>
+      <button class="soft" value="cancel" autofocus>نكمّلو</button>
+    </div>
   </form>
 </dialog>
 <noscript>اللعبة كتحتاج JavaScript باش تخدم.</noscript>
