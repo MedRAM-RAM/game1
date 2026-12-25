@@ -55,6 +55,23 @@
         48: 'boost',
         55: 'back'
       })
+    },
+    4: {
+      cols: 11,
+      rows: 5,
+      end: 11 * 5 - 1, // 54
+      traps: Object.freeze({
+        4: 'fire',
+        9: 'boost',
+        17: 'skull',
+        22: 'back',
+        28: 'boost',
+        34: 'fire',
+        41: 'back',
+        47: 'skull',
+        53: 'boost',
+        59: 'back'
+      })
     }
   })
 
