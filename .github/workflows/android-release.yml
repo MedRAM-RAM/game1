@@ -2,12 +2,12 @@ name: Build Android APK and Release
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'android/**'
-      - 'dist/**'
-      - '.github/workflows/android-release.yml'
+    inputs:
+      version:
+        description: 'Release version X.Y.Z. Leave empty to pick the next stable version by the CLAUDE.md one-step rule.'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -30,38 +30,97 @@ jobs:
       - name: Run game engine tests
         run: node test.cjs
 
+      - name: Pick release version
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys
+
+          def gh(path):
+              return json.loads(subprocess.check_output(["gh", "api", path]))
+
+          def next_stable(major, minor, patch):
+              if patch < 9:
+                  return major, minor, patch + 1
+              if minor < 9:
+                  return major, minor + 1, 0
+              return major + 1, 0, 0
+
+          raw = os.environ.get("INPUT_VERSION", "").strip()
+          if raw:
+              raw = raw.lstrip("v")
+              m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", raw)
+              if not m:
+                  sys.exit(f"Invalid version: {raw} (use X.Y.Z)")
+              major, minor, patch = map(int, m.groups())
+          else:
+              releases = gh(f"repos/{os.environ['GITHUB_REPOSITORY']}/releases?per_page=100")
+              releases = [r for r in releases if not r.get("draft")]
+              stable = []
+              for r in releases:
+                  if r.get("prerelease"):
+                      continue
+                  m = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", (r.get("tag_name") or "").strip())
+                  if m:
+                      stable.append(tuple(map(int, m.groups())))
+              if not stable:
+                  major, minor, patch = 1, 0, 0
+              else:
+                  major, minor, patch = next_stable(*max(stable))
+
+          version = f"{major}.{minor}.{patch}"
+          tag = f"v{version}"
+          repo = os.environ["GITHUB_REPOSITORY"]
+          tag_exists = subprocess.run(
+              ["gh", "api", f"repos/{repo}/git/ref/tags/{tag}"],
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+          ).returncode == 0
+          if tag_exists:
+              sys.exit(f"Tag {tag} already exists; pick a different version")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"version={version}\n")
+              f.write(f"code={major * 10000 + minor * 100 + patch}\n")
+              f.write(f"tag={tag}\n")
+          PY
+
       - name: Build APK
-        run: gradle -p android assembleDebug --no-daemon --stacktrace
+        run: gradle -p android assembleDebug --no-daemon --stacktrace -PversionName=${{ steps.ver.outputs.version }} -PversionCode=${{ steps.ver.outputs.code }}
 
       - name: Prepare APK
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
           mkdir -p out
-          cp android/app/build/outputs/apk/debug/app-debug.apk "out/DiceRaceArcade-v1.0.0.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/DiceRaceArcade-v$VERSION.apk"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: سباق النرد v1.0.0 — Dice Race Arcade
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: سباق النرد v${{ steps.ver.outputs.version }} — Dice Race Arcade
           prerelease: false
           make_latest: true
-          files: out/DiceRaceArcade-v1.0.0.apk
+          files: out/DiceRaceArcade-v${{ steps.ver.outputs.version }}.apk
           body: |
-            ## سباق النرد v1.0.0 — Dice Race Arcade
+            ## سباق النرد v${{ steps.ver.outputs.version }} — Dice Race Arcade
 
-            أول إصدار أندرويد من لعبة **سباق النرد** (Dice Race Arcade): لعبة لوحية للاعبين على نفس الجهاز.
+            إصدار أندرويد من لعبة **سباق النرد** (Dice Race Arcade): لعبة لوحية للاعبين على نفس الجهاز.
 
             ### الجديد
             - تطبيق أندرويد يعمل دون اتصال بالإنترنت (لا يحتاج أي أذونات شبكة).
-            - يعرض نفس واجهة اللعبة الموجودة في `dist/` داخل WebView محلي.
-            - يدعم الشاشات المختلفة واللغة العربية (RTL) وحفظ التقدّم على الجهاز.
+            - يعرض واجهة اللعبة الموجودة في `dist/` داخل WebView محلي.
+            - دعم الشاشات المختلفة واللغة العربية (RTL) وحفظ التقدم على الجهاز.
 
             ### ملاحظات التثبيت
-            - الملف: `DiceRaceArcade-v1.0.0.apk`
+            - الملف: `DiceRaceArcade-v${{ steps.ver.outputs.version }}.apk`
             - قد تحتاج إلى السماح بتثبيت التطبيقات من مصادر غير معروفة.
             - الحد الأدنى: أندرويد 7.0 (API 24).
 
             ### English
-            - First Android release of Dice Race Arcade: an offline two-player dice race game.
+            - Android release of Dice Race Arcade: an offline two-player dice race game.
             - Local WebView wrapper around `dist/`; no network permissions.
-            - Install `DiceRaceArcade-v1.0.0.apk` (Android 7.0+).
+            - Install `DiceRaceArcade-v${{ steps.ver.outputs.version }}.apk` (Android 7.0+).
