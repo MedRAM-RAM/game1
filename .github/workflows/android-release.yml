@@ -1,0 +1,67 @@
+name: Build Android APK and Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'dist/**'
+      - '.github/workflows/android-release.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Run game engine tests
+        run: node test.cjs
+
+      - name: Build APK
+        run: gradle -p android assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/DiceRaceArcade-v1.0.0.apk"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: سباق النرد v1.0.0 — Dice Race Arcade
+          prerelease: false
+          make_latest: true
+          files: out/DiceRaceArcade-v1.0.0.apk
+          body: |
+            ## سباق النرد v1.0.0 — Dice Race Arcade
+
+            أول إصدار أندرويد من لعبة **سباق النرد** (Dice Race Arcade): لعبة لوحية للاعبين على نفس الجهاز.
+
+            ### الجديد
+            - تطبيق أندرويد يعمل دون اتصال بالإنترنت (لا يحتاج أي أذونات شبكة).
+            - يعرض نفس واجهة اللعبة الموجودة في `dist/` داخل WebView محلي.
+            - يدعم الشاشات المختلفة واللغة العربية (RTL) وحفظ التقدّم على الجهاز.
+
+            ### ملاحظات التثبيت
+            - الملف: `DiceRaceArcade-v1.0.0.apk`
+            - قد تحتاج إلى السماح بتثبيت التطبيقات من مصادر غير معروفة.
+            - الحد الأدنى: أندرويد 7.0 (API 24).
+
+            ### English
+            - First Android release of Dice Race Arcade: an offline two-player dice race game.
+            - Local WebView wrapper around `dist/`; no network permissions.
+            - Install `DiceRaceArcade-v1.0.0.apk` (Android 7.0+).
